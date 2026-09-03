@@ -1,7 +1,7 @@
 import requests
 import os
-from db.database import healing_col
-from models.schemas import HealingAction
+from backend.db.database import healing_col
+from backend.models.schemas import HealingAction
 from datetime import datetime
 
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")

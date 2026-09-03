@@ -1,6 +1,6 @@
 from fastapi import APIRouter, WebSocket, HTTPException
-from db.database import db
-from routes.pipelines import SAMPLE_LOGS, pipelines_col
+from backend.db.database import db
+from backend.routes.pipelines import SAMPLE_LOGS, pipelines_col
 import os
 import jwt
 import uuid

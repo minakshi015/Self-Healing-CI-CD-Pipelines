@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Request, BackgroundTasks
-from db.database import pipelines_col, predictions_col
-from services.healer_service import trigger_healing
-from ml.predict import predict_failure
-from models.schemas import PipelineRun, Prediction
+from backend.db.database import pipelines_col, predictions_col
+from backend.services.healer_service import trigger_healing
+from backend.ml.predict import predict_failure
+from backend.models.schemas import PipelineRun, Prediction
 from datetime import datetime
 
 router = APIRouter()

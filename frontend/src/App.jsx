@@ -1,10 +1,11 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useState, useEffect } from 'react'
+import axios from 'axios'
 import Home from './pages/Home'
 import About from './pages/About'
 import Contact from './pages/Contact'
 import Dashboard from './pages/Dashboard'
-import { authAPI } from './services/api'
+import { authAPI, API_BASE } from './services/api'
 
 export default function App() {
   const [user, setUser] = useState(null)
@@ -67,7 +68,22 @@ export default function App() {
     persistUser(nextUser)
   }
 
-  const logout = () => {
+  const logout = async () => {
+    const token = localStorage.getItem('autoheal_token')
+    
+    // Call backend logout endpoint to invalidate session
+    if (token) {
+      try {
+        const api = axios.create({ baseURL: API_BASE })
+        await api.post('/auth/logout', {}, {
+          headers: { Authorization: `Bearer ${token}` }
+        })
+      } catch (error) {
+        console.warn('Backend logout failed (may already be logged out)', error)
+      }
+    }
+    
+    // Clear all frontend state
     resetSession()
   }
 

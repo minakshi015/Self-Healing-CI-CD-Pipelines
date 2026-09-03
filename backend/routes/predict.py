@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from ml.predict import predict_failure
+from backend.ml.predict import predict_failure
 
 router = APIRouter()
 

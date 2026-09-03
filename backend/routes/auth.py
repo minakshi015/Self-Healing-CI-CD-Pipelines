@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Header
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
-from db.database import db
+from backend.db.database import db
 import requests
 import os
 import jwt
@@ -9,6 +9,7 @@ import datetime
 
 router = APIRouter()
 users_col = db["users"]
+sessions_col = db["sessions"]
 
 GITHUB_CLIENT_ID = os.getenv("GITHUB_CLIENT_ID")
 GITHUB_CLIENT_SECRET = os.getenv("GITHUB_CLIENT_SECRET")
@@ -21,28 +22,50 @@ class EmailLogin(BaseModel):
 
 
 def create_jwt(subject: str) -> str:
+    """Create a JWT token with a session ID embedded"""
+    jti = f"{subject}_{datetime.datetime.utcnow().timestamp()}"
     return jwt.encode({
         "sub": subject,
+        "jti": jti,  # JWT ID for session tracking
         "exp": datetime.datetime.utcnow() + datetime.timedelta(days=7)
     }, SECRET_KEY, algorithm="HS256")
 
 
-def verify_jwt(token: str) -> str:
+def verify_jwt(token: str) -> tuple:
+    """Verify JWT and return (username, jti)"""
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-        return payload.get("sub")
+        return payload.get("sub"), payload.get("jti")
     except jwt.PyJWTError:
         raise HTTPException(status_code=401, detail="Invalid or expired token")
 
 
+def is_session_valid(github_username: str, jti: str) -> bool:
+    """Check if a session token (jti) is still valid"""
+    session = sessions_col.find_one({
+        "username": github_username,
+        "jti": jti,
+        "is_active": True
+    })
+    return session is not None
+
+
 def get_current_user(authorization: str = Header(None, alias="Authorization")):
+    """Get current user and validate the session is still active"""
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Missing authentication token")
+    
     token = authorization.split(" ", 1)[1]
-    github_username = verify_jwt(token)
+    github_username, jti = verify_jwt(token)
+    
+    # CRITICAL: Check if this specific session is still valid (not logged out)
+    if not is_session_valid(github_username, jti):
+        raise HTTPException(status_code=401, detail="Session has been invalidated. Please login again.")
+    
     user = users_col.find_one({"github_username": github_username}, {"_id": 0})
     if not user:
         raise HTTPException(status_code=401, detail="Unauthorized")
+    
     return user
 
 
@@ -137,6 +160,15 @@ def github_login_alias():
 
 @router.get("/auth/github/callback")
 def github_callback(code: str):
+    """
+    GitHub OAuth callback.
+    
+    Security measures:
+    1. Validates authorization code
+    2. Creates a new session (invalidating old ones if reconnecting)
+    3. Stores session JTI in database
+    4. Returns new JWT token
+    """
     resp = requests.post(
         "https://github.com/login/oauth/access_token",
         headers={"Accept": "application/json"},
@@ -176,6 +208,7 @@ def github_callback(code: str):
         for r in repos_data if isinstance(r, dict)
     ]
 
+    # Update/create user with new GitHub token and repos
     users_col.update_one(
         {"github_username": github_username},
         {"$set": {
@@ -185,13 +218,60 @@ def github_callback(code: str):
             "avatar": github_user.get("avatar_url"),
             "repos": repos,
             "email": email,
-            "name": github_user.get("name")
+            "name": github_user.get("name"),
+            "last_github_sync": datetime.datetime.utcnow()
         }},
         upsert=True
     )
 
+    # Create a new JWT token (with embedded JTI for session tracking)
     token = create_jwt(github_username)
+    
+    # Extract JTI from token to store session
+    _, jti = verify_jwt(token)
+    
+    # Invalidate all previous sessions for this user (logout previous sessions)
+    sessions_col.update_many(
+        {"username": github_username},
+        {"$set": {"is_active": False}}
+    )
+    
+    # Create new active session
+    sessions_col.insert_one({
+        "username": github_username,
+        "jti": jti,
+        "is_active": True,
+        "created_at": datetime.datetime.utcnow(),
+        "expires_at": datetime.datetime.utcnow() + datetime.timedelta(days=7)
+    })
+
     return RedirectResponse(f"{FRONTEND_URL}/dashboard?token={token}")
+
+
+@router.post("/auth/logout")
+def logout(authorization: str = Header(None, alias="Authorization")):
+    """
+    Logout endpoint - invalidates the current session.
+    
+    Security: 
+    1. Validates the JWT token
+    2. Marks the specific session (JTI) as inactive
+    3. Prevents reuse of the same JWT token
+    4. Frontend must clear its localStorage
+    """
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing authentication token")
+    
+    token = authorization.split(" ", 1)[1]
+    github_username, jti = verify_jwt(token)
+    
+    # Invalidate this specific session
+    sessions_col.update_one(
+        {"username": github_username, "jti": jti},
+        {"$set": {"is_active": False, "logged_out_at": datetime.datetime.utcnow()}}
+    )
+    
+    return {"status": "success", "message": "Logged out successfully"}
 
 @router.get("/user/profile")
 def get_profile(authorization: str = Header(None, alias="Authorization")):

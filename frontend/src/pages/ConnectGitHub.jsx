@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+﻿import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { authAPI } from '../services/api'
 import Navbar from '../components/Navbar'
@@ -32,23 +32,20 @@ export default function ConnectGitHub({ user, onConnected }) {
     navigate('/dashboard')
   }
 
+  const handleGitHubConnect = () => {
+    window.location.href = authAPI.githubAuthURL()
+  }
+
   return (
     <div className="min-h-screen bg-[#eef2ff]">
       <Navbar user={user} />
-
       <div className="flex items-center justify-center min-h-[calc(100vh-73px)] px-6 py-12">
         <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-10 w-full max-w-lg">
-
-          {/* Progress steps */}
           <div className="flex items-center justify-center gap-2 mb-10">
             {['Sign in', 'Connect GitHub', 'Dashboard'].map((s, i) => (
               <div key={s} className="flex items-center gap-2">
-                <div className={`flex items-center gap-1.5`}>
-                  <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border-2 ${
-                    i === 0 ? 'bg-green-500 border-green-500 text-white' :
-                    i === 1 ? 'bg-[#4f46e5] border-[#4f46e5] text-white' :
-                    'border-gray-300 text-gray-400'
-                  }`}>
+                <div className="flex items-center gap-1.5">
+                  <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border-2 ${i === 0 ? 'bg-green-500 border-green-500 text-white' : i === 1 ? 'bg-[#4f46e5] border-[#4f46e5] text-white' : 'border-gray-300 text-gray-400'}`}>
                     {i === 0 ? '✓' : i + 1}
                   </div>
                   <span className={`text-xs font-medium ${i === 1 ? 'text-gray-900' : 'text-gray-400'}`}>{s}</span>
@@ -66,20 +63,11 @@ export default function ConnectGitHub({ user, onConnected }) {
                 </svg>
               </div>
               <h2 className="text-2xl font-bold text-gray-900 mb-8">Connect your GitHub</h2>
-
-              <button
-                onClick={() => window.location.href = authAPI.githubAuthURL(user.email)}
-                className="w-full bg-gray-900 hover:bg-gray-800 text-white rounded-xl py-3.5 text-sm font-semibold transition-colors flex items-center justify-center gap-2 mb-3"
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="white">
-                  <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
-                </svg>
+              <button onClick={handleGitHubConnect} className="w-full bg-gray-900 hover:bg-gray-800 text-white rounded-xl py-3.5 text-sm font-semibold transition-colors flex items-center justify-center gap-2 mb-3">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
                 Authorize with GitHub
               </button>
-              <button
-                onClick={() => { onConnected({ ...user, github_connected: true, repos: [] }); navigate('/dashboard') }}
-                className="w-full text-gray-400 hover:text-gray-600 text-xs py-2 transition-colors"
-              >
+              <button onClick={() => { onConnected({ ...user, github_connected: true, repos: [] }); navigate('/dashboard') }} className="w-full text-gray-400 hover:text-gray-600 text-xs py-2 transition-colors">
                 Skip for now (limited features)
               </button>
             </div>
@@ -121,10 +109,7 @@ export default function ConnectGitHub({ user, onConnected }) {
 
               {error && <p className="text-red-500 text-xs bg-red-50 px-3 py-2 rounded-lg mb-4">{error}</p>}
 
-              <button
-                onClick={proceed}
-                className="w-full bg-[#4f46e5] hover:bg-[#4338ca] text-white rounded-xl py-3.5 text-sm font-semibold transition-colors"
-              >
+              <button onClick={proceed} className="w-full bg-[#4f46e5] hover:bg-[#4338ca] text-white rounded-xl py-3.5 text-sm font-semibold transition-colors">
                 Go to Dashboard →
               </button>
             </div>

@@ -1,4 +1,4 @@
-from db.database import pipelines_col, predictions_col, healing_col
+from backend.db.database import pipelines_col, predictions_col, healing_col
 from datetime import datetime
 import random
 

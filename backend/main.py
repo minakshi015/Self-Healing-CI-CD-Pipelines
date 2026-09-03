@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from routes import webhook, pipelines, predict, analyze, auth, ws_runner
+from backend.routes import webhook, pipelines, predict, analyze, auth, ws_runner
 
 app = FastAPI(title="AutoHeal CI/CD")
 

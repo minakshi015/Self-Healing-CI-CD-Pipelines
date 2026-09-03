@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 from pydantic import BaseModel
-from db.database import db
+from backend.db.database import db
 from datetime import datetime
 import uuid
 
@@ -46,4 +46,38 @@ def get_pipelines():
 @router.post("/run-pipeline")
 def run_pipeline(req: RunPipelineRequest):
     return create_pipeline_run(req.repo, req.branch, req.simulate_failure)
+
+
+@router.get("/pipelines/predictions")
+def get_predictions():
+    """Get predictions for pipeline failures"""
+    predictions_col = db["predictions"]
+    docs = list(predictions_col.find({}, {"_id": 0}).sort("timestamp", -1).limit(50))
+    return docs if docs else {"predictions": [], "total": 0}
+
+
+@router.get("/pipelines/healing")
+def get_healing():
+    """Get healing actions taken"""
+    healing_col = db["healing_actions"]
+    docs = list(healing_col.find({}, {"_id": 0}).sort("timestamp", -1).limit(50))
+    return docs if docs else {"actions": [], "total": 0}
+
+
+@router.get("/pipelines/stats")
+def get_stats():
+    """Get pipeline statistics"""
+    total = pipelines_col.count_documents({})
+    successful = pipelines_col.count_documents({"status": "success"})
+    failed = pipelines_col.count_documents({"status": "failure"})
+    healed = pipelines_col.count_documents({"healed": True})
+    
+    return {
+        "total_pipelines": total,
+        "successful": successful,
+        "failed": failed,
+        "healed": healed,
+        "success_rate": (successful / total * 100) if total > 0 else 0,
+        "heal_rate": (healed / failed * 100) if failed > 0 else 0
+    }
 
